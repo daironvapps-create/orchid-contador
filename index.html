@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orchid Mixted Store · Contador</title>
+<meta name="theme-color" content="#2b2b2e">
+<meta name="description" content="Contador de dinero y calculadora de Orchid Mixted Store">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{
+  --pink:#e57ea6; --pink-strong:#d4608e; --pink-soft:#f7d3e1; --black:#121214; --gold:#c9a66b;
+  --bg:#e4e4e8; --surface:#f4f4f6; --surface-2:#d9d9de; --line:#c9c9cf;
+  --text:#1b1b1e; --muted:#66666e; --on-pink:#1b1b1e;
+  --header:#2b2b2e; --header-text:#f1f1f3;
+  --radius:16px; --shadow:0 2px 10px rgba(0,0,0,.08);
+  --fs:16px;
+}
+[data-theme="dark"]{
+  --bg:#1c1c1f; --surface:#2a2a2e; --surface-2:#36363b; --line:#45454b;
+  --text:#ececef; --muted:#a2a2aa; --pink-soft:#4a2a38;
+  --header:#141416; --shadow:0 2px 12px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;min-height:100vh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.serif{font-family:"Cinzel","Trajan Pro",Georgia,"Times New Roman",serif}
+
+/* ---------- Cabecera ---------- */
+header.top{position:sticky;top:0;z-index:20;background:var(--header);color:var(--header-text);
+  padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 2px 0 var(--pink)}
+header.top img{width:44px;height:44px}
+.brand{line-height:1.05;flex:1;min-width:0}
+.brand .n1{font-size:1.25rem;letter-spacing:.18em;color:var(--gold)}
+.brand .n2{font-size:.68rem;letter-spacing:.32em;color:var(--pink)}
+.icon-btn{background:transparent;border:1px solid rgba(255,255,255,.18);border-radius:12px;
+  width:40px;height:40px;display:grid;place-items:center;color:var(--header-text)}
+.icon-btn svg{width:20px;height:20px}
+nav.tabs-top{display:none;gap:4px}
+nav.tabs-top button{background:transparent;border:0;color:var(--header-text);padding:9px 14px;border-radius:10px;opacity:.75}
+nav.tabs-top button.on{opacity:1;background:rgba(229,126,166,.2);color:var(--pink)}
+
+/* ---------- Estructura ---------- */
+main{max-width:1240px;margin:0 auto;padding:12px}
+html,body{overflow-x:hidden}
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.card h2{font-size:1rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:6px;height:18px;border-radius:3px;background:var(--pink)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1}
+
+/* ---------- Total ---------- */
+.total-card{position:relative;overflow:hidden;background:var(--black);color:#fff;border-radius:var(--radius);
+  padding:16px 16px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.total-card::after{content:"";position:absolute;right:-40px;top:-30px;width:230px;height:110px;
+  background:radial-gradient(closest-side,rgba(229,126,166,.55),transparent);transform:rotate(-12deg)}
+.total-card .lbl{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--pink)}
+.total-card .big{font-size:2.3rem;font-weight:800;letter-spacing:.01em;margin:2px 0;word-break:break-all;position:relative;z-index:1}
+.total-card .sub{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:#cfcfd6;position:relative;z-index:1}
+.total-card .sub b{color:#fff}
+.total-actions{display:flex;gap:8px;margin-top:12px;position:relative;z-index:1}
+.total-actions .btn{flex:1;min-width:0;padding:10px 6px;font-size:.9rem}
+.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn svg{width:18px;height:18px}
+.btn.pink{background:var(--pink);color:var(--on-pink)}
+.btn.pink:active{background:var(--pink-strong)}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff}
+.btn.plain{background:var(--surface-2);color:var(--text)}
+.btn.dark{background:var(--black);color:#fff}
+.btn.danger{background:#b3261e;color:#fff}
+.btn.small{padding:7px 10px;font-size:.85rem}
+
+/* ---------- Monedas ---------- */
+.cur-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.cur-tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;white-space:nowrap;font-weight:600}
+.cur-tabs button.on{background:var(--black);border-color:var(--black);color:#fff}
+.cur-tabs button.on span{color:var(--pink)}
+.cur-tabs button span{font-weight:400;color:var(--muted);margin-left:4px;font-size:.85rem}
+
+.denoms{display:flex;flex-direction:column;gap:8px}
+.drow{display:grid;grid-template-columns:72px minmax(0,1fr) 80px;gap:10px;align-items:center;
+  background:var(--surface);border-radius:14px;padding:8px 10px;box-shadow:var(--shadow);border-left:4px solid transparent}
+.drow.has{border-left-color:var(--pink)}
+.bill{height:42px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:1.05rem;
+  background:linear-gradient(135deg,#3a3a3f,#151517);color:#fff;position:relative;overflow:hidden}
+.bill::before{content:"";position:absolute;inset:4px;border:1px solid rgba(229,126,166,.55);border-radius:5px}
+.bill.coin{width:46px;height:46px;border-radius:50%;margin:0 auto;font-size:.9rem;background:radial-gradient(circle at 35% 30%,#efc9d8,#c26a8f)}
+.bill.coin::before{border-radius:50%;border-color:rgba(255,255,255,.6)}
+.stepper{display:flex;align-items:center;gap:5px;justify-content:center;min-width:0}
+.stepper button{width:40px;height:40px;border-radius:12px;border:0;background:var(--surface-2);font-size:1.3rem;font-weight:700;flex:none}
+.stepper button.plus{background:var(--pink);color:var(--on-pink)}
+.stepper input{width:100%;max-width:110px;min-width:0;text-align:center;height:40px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);font-size:1.1rem;font-weight:700}
+.stepper input:focus{outline:2px solid var(--pink);border-color:transparent}
+.dsub{text-align:right;font-weight:700;font-size:1rem;word-break:break-all}
+.dsub small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.section-lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:8px 2px 0}
+
+/* ---------- Cuadre ---------- */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:.85rem;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--pink);border-color:transparent}
+.field .hint{font-size:.75rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sumline{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.sumline.final{border:0;font-weight:800;font-size:1.15rem;padding-top:10px}
+.sumline.final span:last-child{color:var(--pink-strong)}
+[data-theme="dark"] .sumline.final span:last-child{color:var(--pink)}
+
+/* ---------- Calculadora ---------- */
+.calc{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px}
+.calc-screen{background:var(--black);color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;min-height:92px;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;overflow:hidden}
+.calc-expr{color:#bdbdc4;font-size:1rem;min-height:1.3em;word-break:break-all;text-align:right}
+.calc-res{font-size:2rem;font-weight:800;word-break:break-all;text-align:right}
+.calc-res.prev{color:var(--pink);font-size:1.25rem}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{height:56px;border-radius:14px;border:0;background:var(--surface-2);font-size:1.3rem;font-weight:600}
+.keys button:active{transform:scale(.97)}
+.keys .op{background:var(--black);color:var(--pink)}
+.keys .fn{background:var(--pink-soft)}
+.keys .eq{background:var(--pink);color:var(--on-pink)}
+.calc-tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.calc-tools .btn{flex:1;min-width:max-content}
+.tape{margin-top:10px;max-height:180px;overflow:auto;font-size:.9rem}
+.tape div{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
+.tape div span:first-child{color:var(--muted);word-break:break-all}
+.tape div span:last-child{font-weight:700;white-space:nowrap}
+
+/* ---------- Historial ---------- */
+.hist-item{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);margin-bottom:10px;overflow:hidden}
+.hist-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.hist-head .when{font-size:.8rem;color:var(--muted)}
+.hist-head .amt{margin-left:auto;font-weight:800;text-align:right}
+.hist-body{display:none;padding:0 14px 14px;font-size:.9rem}
+.hist-item.open .hist-body{display:block}
+.hist-body table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.hist-body td{padding:4px 0;border-bottom:1px dashed var(--line)}
+.hist-body td:last-child{text-align:right;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.empty img{width:80px;opacity:.5;display:block;margin:0 auto 10px}
+
+/* ---------- Ajustes ---------- */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row .t{font-weight:600}
+.set-row .d{font-size:.8rem;color:var(--muted)}
+.switch{position:relative;width:48px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:var(--surface-2);border-radius:999px;transition:.2s;border:1px solid var(--line)}
+.switch span::before{content:"";position:absolute;width:22px;height:22px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+span{background:var(--pink);border-color:var(--pink)}
+.switch input:checked+span::before{transform:translateX(20px)}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 10px;border-radius:9px;font-size:.85rem;white-space:nowrap}
+.seg{flex:none}
+@media (max-width:520px){.set-row{flex-wrap:wrap}}
+.seg button.on{background:var(--black);color:#fff}
+.cur-edit{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.cur-edit .row{flex-wrap:wrap}
+
+/* ---------- Barra inferior (móvil) ---------- */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--header);display:grid;grid-template-columns:repeat(4,1fr);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:2px solid var(--pink)}
+nav.bottom button{background:transparent;border:0;color:#b9b9c0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;padding:6px 0;border-radius:12px}
+nav.bottom button svg{width:23px;height:23px}
+nav.bottom button.on{color:var(--pink);background:rgba(229,126,166,.12)}
+
+/* ---------- Diálogos y avisos ---------- */
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--black);color:#fff;padding:10px 16px;border-radius:12px;border-left:4px solid var(--pink);z-index:60;transition:.25s;pointer-events:none;width:max-content;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal .box{background:var(--surface);border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.modal h3{margin:0 0 8px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.lock{position:fixed;inset:0;z-index:80;background:var(--header);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:20px}
+.lock.show{display:flex}
+.lock img{width:120px}
+.lock input{text-align:center;font-size:1.6rem;letter-spacing:.5em;width:200px;padding:10px;border-radius:12px;border:1px solid var(--pink);background:#1b1b1d;color:#fff}
+.slogan{text-align:center;font-size:.8rem;color:var(--muted);margin:18px 0 6px}
+.slogan b{color:var(--pink-strong)}
+[data-theme="dark"] .slogan b{color:var(--pink)}
+
+/* ---------- Laptop / tableta ---------- */
+.layout{display:block}
+@media (min-width:960px){
+  body{padding-bottom:0}
+  nav.bottom{display:none}
+  nav.tabs-top{display:flex}
+  .layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:16px;align-items:start}
+  .side{position:sticky;top:82px}
+  #view-calc{display:none!important}
+  .side .calc-holder{display:block}
+  .denoms{display:grid;grid-template-columns:1fr 1fr}
+  .toast{bottom:24px}
+  .keys button{height:52px}
+}
+@media (max-width:959px){ .side .calc-holder{display:none} }
+@media (max-width:380px){
+  .drow{grid-template-columns:60px minmax(0,1fr) 66px;gap:6px;padding:8px}
+  .total-actions .btn svg{display:none}
+  .stepper button{width:36px;height:36px}
+  .total-card .big{font-size:1.9rem}
+}
+@media print{
+  header.top,nav,.total-actions,.side,.btn{display:none!important}
+  body{background:#fff;padding:0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img src="icons/emblema.png" alt="Logo Orchid">
+  <div class="brand">
+    <div class="n1 serif" id="brandName">ORCHID</div>
+    <div class="n2 serif" id="brandSub">MIXTED STORE</div>
+  </div>
+  <nav class="tabs-top" id="topTabs">
+    <button data-view="count" class="on">Contador</button>
+    <button data-view="hist">Historial</button>
+    <button data-view="set">Ajustes</button>
+  </nav>
+  <button class="icon-btn" id="themeBtn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main>
+<div class="layout">
+  <div>
+    <!-- CONTADOR -->
+    <section class="view on" id="view-count">
+      <div class="total-card">
+        <div class="lbl" id="totalLbl">Total contado</div>
+        <div class="big" id="totalBig">$0</div>
+        <div class="sub" id="totalSub"></div>
+        <div class="total-actions">
+          <button class="btn pink" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Guardar</button>
+          <button class="btn ghost" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir</button>
+          <button class="btn ghost" id="clearBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Limpiar</button>
+        </div>
+      </div>
+
+      <div class="cur-tabs" id="curTabs"></div>
+      <div class="denoms" id="denoms"></div>
+
+      <div class="card" id="cuadreCard" style="margin-top:14px">
+        <h2>Cuadre de caja</h2>
+        <div class="grid2">
+          <div class="field"><label for="fFondo">Fondo inicial (cambio)</label><input id="fFondo" inputmode="decimal" placeholder="0"></div>
+          <div class="field"><label for="fGastos">Gastos pagados de la caja</label><input id="fGastos" inputmode="decimal" placeholder="0"></div>
+          <div class="field"><label for="fTransf">Transferencias / tarjeta</label><input id="fTransf" inputmode="decimal" placeholder="0"></div>
+          <div class="field"><label for="fEsperado">Venta según libreta (opcional)</label><input id="fEsperado" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="field hint muted" style="margin-top:-4px">Puede escribir sumas, por ejemplo: 150+200+75</div>
+        <div id="cuadreOut"></div>
+      </div>
+
+      <div class="card">
+        <h2>Nota del conteo</h2>
+        <div class="field" style="margin:0"><textarea id="fNota" rows="2" placeholder="Ej.: cierre del sábado, turno de la mañana…"></textarea></div>
+      </div>
+    </section>
+
+    <!-- CALCULADORA (móvil) -->
+    <section class="view" id="view-calc"></section>
+
+    <!-- HISTORIAL -->
+    <section class="view" id="view-hist">
+      <div class="card">
+        <h2>Historial de conteos</h2>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="histSearch" class="grow" style="border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-width:160px" placeholder="Buscar por fecha o nota">
+          <button class="btn plain small" id="exportCsv">Exportar a Excel (CSV)</button>
+        </div>
+        <div id="histStats" class="muted" style="font-size:.85rem;margin-top:10px"></div>
+      </div>
+      <div id="histList"></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="view" id="view-set">
+      <div class="card">
+        <h2>Apariencia</h2>
+        <div class="set-row"><div><div class="t">Tema</div><div class="d">Gris claro, gris oscuro o según el dispositivo</div></div>
+          <div class="seg" id="segTheme"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button><button data-v="auto">Auto</button></div></div>
+        <div class="set-row"><div><div class="t">Tamaño de letra</div><div class="d">Para leer mejor en el móvil</div></div>
+          <div class="seg" id="segFont"><button data-v="14">A-</button><button data-v="16">A</button><button data-v="18">A+</button><button data-v="20">A++</button></div></div>
+        <div class="set-row"><div><div class="t">Separador de miles</div><div class="d">Cómo se ven los números: 12,500 · 12.500 · 12 500</div></div>
+          <div class="seg" id="segSep"><button data-v=",">1,000</button><button data-v=".">1.000</button><button data-v=" ">1 000</button></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Contador</h2>
+        <div class="set-row"><div><div class="t">Contar monedas</div><div class="d">Muestra las monedas debajo de los billetes</div></div>
+          <label class="switch"><input type="checkbox" id="sCoins"><span></span></label></div>
+        <div class="set-row"><div><div class="t">Cuadre de caja</div><div class="d">Fondo, gastos, transferencias y diferencia</div></div>
+          <label class="switch"><input type="checkbox" id="sCuadre"><span></span></label></div>
+        <div class="set-row"><div><div class="t">Vibrar al tocar</div><div class="d">Pequeña vibración en + / − (solo móvil)</div></div>
+          <label class="switch"><input type="checkbox" id="sVibrate"><span></span></label></div>
+        <div class="set-row"><div><div class="t">Preguntar antes de limpiar</div><div class="d">Evita borrar el conteo sin querer</div></div>
+          <label class="switch"><input type="checkbox" id="sConfirm"><span></span></label></div>
+        <div class="set-row"><div><div class="t">Moneda para el total general</div><div class="d">Las demás se convierten con la tasa</div></div>
+          <select id="sBase" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px"></select></div>
+        <div class="field" style="margin-top:10px"><label for="sFondoDef">Fondo inicial por defecto</label><input id="sFondoDef" inputmode="decimal" placeholder="0">
+          <span class="hint">Se pone solo al limpiar el conteo.</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Monedas, tasas y billetes</h2>
+        <p class="muted" style="font-size:.85rem;margin-top:0">Active las monedas que recibe, ponga la tasa de cambio del día y ajuste los billetes y monedas que se usan.</p>
+        <div id="curEditor"></div>
+        <button class="btn plain small" id="addCur">+ Añadir otra moneda</button>
+      </div>
+
+      <div class="card">
+        <h2>Negocio</h2>
+        <div class="field"><label for="sBiz">Nombre del negocio</label><input id="sBiz"></div>
+        <div class="field"><label for="sAddr">Dirección (sale en el resumen al compartir)</label><textarea id="sAddr" rows="2"></textarea></div>
+        <div class="field"><label for="sPhone">Teléfono / WhatsApp</label><input id="sPhone" inputmode="tel"></div>
+      </div>
+
+      <div class="card">
+        <h2>Seguridad</h2>
+        <div class="set-row"><div><div class="t">PIN de acceso</div><div class="d" id="pinState">Sin PIN</div></div>
+          <button class="btn plain small" id="pinBtn">Poner PIN</button></div>
+        <div class="set-row"><div><div class="t">Ocultar el total</div><div class="d">Muestra **** hasta que toque el total</div></div>
+          <label class="switch"><input type="checkbox" id="sHide"><span></span></label></div>
+      </div>
+
+      <div class="card">
+        <h2>Copia de seguridad</h2>
+        <p class="muted" style="font-size:.85rem;margin-top:0">Los datos se guardan solo en este dispositivo. Haga una copia para pasarlos al móvil o a la laptop.</p>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn dark small" id="backupBtn">Descargar copia</button>
+          <button class="btn plain small" id="restoreBtn">Restaurar copia</button>
+          <button class="btn plain small" id="installBtn" style="display:none">Instalar la app</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="set-row" style="margin-top:8px"><div><div class="t">Borrar todo</div><div class="d">Historial, conteo y ajustes</div></div>
+          <button class="btn danger small" id="wipeBtn">Borrar</button></div>
+      </div>
+      <div class="slogan">Mi negocio es pequeño, pero <b>tu recomendación</b> lo hace grande<br>Versión 1.0</div>
+    </section>
+  </div>
+
+  <!-- Columna lateral (laptop): calculadora siempre a mano -->
+  <aside class="side"><div class="calc-holder" id="calcSideHolder"></div></aside>
+</div>
+</main>
+
+<nav class="bottom" id="bottomNav">
+  <button data-view="count" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>Contador</button>
+  <button data-view="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>Calculadora</button>
+  <button data-view="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>Historial</button>
+  <button data-view="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<!-- Plantilla de la calculadora (se coloca en la pestaña del móvil o en el lateral de la laptop) -->
+<template id="calcTpl">
+  <div class="calc">
+    <div class="calc-screen">
+      <div class="calc-expr" data-c="expr"></div>
+      <div class="calc-res" data-c="res">0</div>
+    </div>
+    <div class="keys">
+      <button class="fn" data-k="C">C</button><button class="fn" data-k="back">⌫</button><button class="fn" data-k="%">%</button><button class="op" data-k="/">÷</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="*">×</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="-">−</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="+">+</button>
+      <button data-k="00">00</button><button data-k="0">0</button><button data-k=".">.</button><button class="eq" data-k="=">=</button>
+    </div>
+    <div class="calc-tools">
+      <button class="btn plain small" data-t="total">Traer total</button>
+      <button class="btn plain small" data-t="copy">Copiar</button>
+      <button class="btn plain small" data-t="clearTape">Borrar cinta</button>
+    </div>
+    <div class="tape" data-c="tape"></div>
+  </div>
+</template>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal"><div class="box">
+  <h3 id="mTitle"></h3><div id="mBody"></div>
+  <div class="acts"><button class="btn plain" id="mCancel">Cancelar</button><button class="btn pink" id="mOk">Aceptar</button></div>
+</div></div>
+
+<div class="lock" id="lock">
+  <img src="icons/emblema.png" alt="">
+  <div class="serif" style="letter-spacing:.2em;color:var(--gold);font-size:1.4rem">ORCHID</div>
+  <input id="lockInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">
+  <div id="lockMsg" style="color:#cfcfd6">Escriba su PIN</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const KEY = 'orchid-contador-v1';
+
+/* ---------------- Datos por defecto ---------------- */
+const DEFAULT = {
+  settings: {
+    theme: 'light', font: 16, sep: ',', coins: false, cuadre: true, vibrate: true, confirm: true,
+    base: 'CUP', fondoDef: 0, hide: false, pin: '',
+    biz: 'Orchid Mixted Store',
+    addr: 'Calle 11 #25A entre Pachuco Feria y Francisco González, Reparto Sanfield (paralela a la famosa calle 13)',
+    phone: '56557648',
+    currencies: [
+      { code: 'CUP', symbol: '$', rate: 1, on: true,
+        bills: [1000, 500, 200, 100, 50, 20, 10, 5, 3, 1], coins: [5, 3, 1] },
+      { code: 'USD', symbol: 'US$', rate: 0, on: false, bills: [100, 50, 20, 10, 5, 2, 1], coins: [] },
+      { code: 'EUR', symbol: '€', rate: 0, on: false, bills: [200, 100, 50, 20, 10, 5], coins: [2, 1] }
+    ]
+  },
+  count: {},      // { CUP: { 'b1000': 3, 'c5': 2 } }
+  cuadre: { fondo: '', gastos: '', transf: '', esperado: '' },
+  nota: '',
+  cur: 'CUP',
+  history: [],
+  tape: []
+};
+
+let S;
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
+  S = Object.assign(structuredClone(DEFAULT), S);
+  S.settings = Object.assign(structuredClone(DEFAULT.settings), S.settings || {});
+  S.cuadre = Object.assign({}, DEFAULT.cuadre, S.cuadre || {});
+}
+let saveTimer;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(S)), 150); }
+function saveNow() { clearTimeout(saveTimer); localStorage.setItem(KEY, JSON.stringify(S)); }
+window.addEventListener('pagehide', saveNow);
+
+/* ---------------- Utilidades ---------------- */
+function fmt(n, dec) {
+  if (!isFinite(n)) return 'Error';
+  const neg = n < 0; n = Math.abs(n);
+  const d = dec ?? (Math.round(n * 100) % 100 === 0 ? 0 : 2);
+  let [i, f] = n.toFixed(d).split('.');
+  const sep = S.settings.sep;
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  const decSep = sep === '.' ? ',' : '.';
+  return (neg ? '-' : '') + i + (f ? decSep + f : '');
+}
+function curByCode(c) { return S.settings.currencies.find(x => x.code === c); }
+function money(n, code) {
+  const c = curByCode(code) || { symbol: '' };
+  return c.symbol + fmt(n) + (c.symbol === '$' ? '' : '');
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function buzz() { if (S.settings.vibrate && navigator.vibrate) navigator.vibrate(12); }
+function nowStr(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* Evaluador seguro de operaciones (sin eval). Soporta + − × ÷, paréntesis y %. */
+function calcEval(src) {
+  const s = String(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/\s+/g, '');
+  if (!s) return 0;
+  let i = 0;
+  const peek = () => s[i];
+  function number() {
+    const st = i;
+    while (i < s.length && /[0-9.]/.test(s[i])) i++;
+    if (st === i) throw new Error('num');
+    const v = parseFloat(s.slice(st, i));
+    if (isNaN(v)) throw new Error('num');
+    return v;
+  }
+  function factor() {
+    if (peek() === '-') { i++; const r = factor(); return { v: -r.v, pct: r.pct }; }
+    if (peek() === '+') { i++; return factor(); }
+    let v;
+    if (peek() === '(') { i++; v = expr(); if (peek() === ')') i++; }
+    else v = number();
+    if (peek() === '%') { i++; return { v: v / 100, pct: true }; }
+    return { v, pct: false };
+  }
+  function term() {
+    let l = factor();
+    while (peek() === '*' || peek() === '/') {
+      const op = s[i++]; const r = factor();
+      l = { v: op === '*' ? l.v * r.v : l.v / r.v, pct: false };
+    }
+    return l;
+  }
+  function expr() {
+    let l = term().v;
+    while (peek() === '+' || peek() === '-') {
+      const op = s[i++]; const r = term();
+      const rv = r.pct ? l * r.v : r.v;        // 200+10% = 220
+      l = op === '+' ? l + rv : l - rv;
+    }
+    return l;
+  }
+  const v = expr();
+  if (i < s.length) throw new Error('syntax');
+  return Math.round(v * 1e10) / 1e10;
+}
+function parseAmt(str) { try { return calcEval(str) || 0; } catch { return NaN; } }
+
+/* ---------------- Tema ---------------- */
+function applyTheme() {
+  const t = S.settings.theme === 'auto'
+    ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : S.settings.theme;
+  document.documentElement.dataset.theme = t;
+  document.documentElement.style.setProperty('--fs', S.settings.font + 'px');
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+$('#themeBtn').onclick = () => {
+  S.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); renderSettings(); save();
+};
+
+/* ---------------- Navegación ---------------- */
+function show(view) {
+  if (view === 'calc' && matchMedia('(min-width:960px)').matches) view = 'count';
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
+  $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'hist') renderHistory();
+  window.scrollTo({ top: 0 });
+}
+$$('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
+
+/* ---------------- Contador ---------------- */
+const activeCurs = () => S.settings.currencies.filter(c => c.on);
+
+function curTotal(code) {
+  const c = curByCode(code), m = S.count[code] || {};
+  let t = 0, pcs = 0;
+  for (const v of c.bills) { const q = +m['b' + v] || 0; t += q * v; pcs += q; }
+  if (S.settings.coins) for (const v of c.coins) { const q = +m['c' + v] || 0; t += q * v; pcs += q; }
+  return { t, pcs };
+}
+function grandTotal() {
+  const base = curByCode(S.settings.base) || activeCurs()[0];
+  let total = 0, missing = [];
+  for (const c of activeCurs()) {
+    const { t } = curTotal(c.code);
+    if (!t) continue;
+    if (c.code === base.code) total += t;
+    else if (c.rate > 0 && base.rate > 0) total += t * c.rate / base.rate;
+    else missing.push(c.code);
+  }
+  return { total, base, missing };
+}
+
+function renderCurTabs() {
+  const list = activeCurs();
+  if (!list.find(c => c.code === S.cur)) S.cur = list[0]?.code || 'CUP';
+  const el = $('#curTabs');
+  el.style.display = list.length > 1 ? 'flex' : 'none';
+  el.innerHTML = list.map(c => `<button data-c="${esc(c.code)}" class="${c.code === S.cur ? 'on' : ''}">${esc(c.code)}<span>${money(curTotal(c.code).t, c.code)}</span></button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { S.cur = b.dataset.c; save(); renderCounter(); });
+}
+
+function denomRow(c, kind, v) {
+  const key = kind + v, q = (S.count[c.code] || {})[key] || 0;
+  return `<div class="drow ${q ? 'has' : ''}" data-key="${key}" data-v="${v}">
+    <div class="bill ${kind === 'c' ? 'coin' : ''}">${fmt(v)}</div>
+    <div class="stepper">
+      <button class="minus" aria-label="Quitar uno">−</button>
+      <input value="${q || ''}" placeholder="0" inputmode="numeric" aria-label="Cantidad de ${fmt(v)}">
+      <button class="plus" aria-label="Añadir uno">+</button>
+    </div>
+    <div class="dsub">${fmt(q * v)}<small>${q ? q + (kind === 'c' ? ' mon.' : ' bill.') : ''}</small></div>
+  </div>`;
+}
+
+function renderCounter() {
+  renderCurTabs();
+  const c = curByCode(S.cur);
+  if (!c) { $('#denoms').innerHTML = '<div class="empty">Active una moneda en Ajustes.</div>'; renderTotal(); return; }
+  let h = c.bills.map(v => denomRow(c, 'b', v)).join('');
+  if (S.settings.coins && c.coins.length) h += `<div class="section-lbl" style="grid-column:1/-1">Monedas</div>` + c.coins.map(v => denomRow(c, 'c', v)).join('');
+  $('#denoms').innerHTML = h;
+  $$('#denoms .drow').forEach(row => {
+    const key = row.dataset.key, v = +row.dataset.v, inp = row.querySelector('input');
+    const set = q => {
+      q = Math.max(0, Math.floor(q || 0));
+      (S.count[c.code] ||= {})[key] = q;
+      row.classList.toggle('has', q > 0);
+      if (document.activeElement !== inp) inp.value = q || '';
+      row.querySelector('.dsub').innerHTML = `${fmt(q * v)}<small>${q ? q + (key[0] === 'c' ? ' mon.' : ' bill.') : ''}</small>`;
+      renderTotal(); updateCurTabAmounts(); save();
+    };
+    row.querySelector('.minus').onclick = () => { buzz(); set((+inp.value || 0) - 1); inp.value = (S.count[c.code][key] || ''); };
+    row.querySelector('.plus').onclick = () => { buzz(); set((+inp.value || 0) + 1); inp.value = S.count[c.code][key]; };
+    inp.onfocus = () => setTimeout(() => inp.select(), 0);
+    inp.oninput = () => {
+      const val = inp.value.trim();
+      if (/^[0-9+\-*x×]*$/i.test(val)) { const n = parseAmt(val.replace(/x/gi, '*')); if (!isNaN(n)) set(n); }
+    };
+    inp.onblur = () => { inp.value = (S.count[c.code] || {})[key] || ''; };
+    inp.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); const n = row.nextElementSibling?.matches('.drow') ? row.nextElementSibling : row.nextElementSibling?.nextElementSibling; n?.querySelector('input')?.focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); let p = row.previousElementSibling; if (p && !p.matches('.drow')) p = p.previousElementSibling; p?.querySelector('input')?.focus(); }
+      if (e.key === '+' && !inp.value.trim()) { e.preventDefault(); row.querySelector('.plus').click(); }
+    };
+  });
+  renderTotal();
+}
+function updateCurTabAmounts() {
+  $$('#curTabs button').forEach(b => { const sp = b.querySelector('span'); if (sp) sp.textContent = money(curTotal(b.dataset.c).t, b.dataset.c); });
+}
+
+let revealed = false;
+function renderTotal() {
+  const list = activeCurs();
+  const { total, base, missing } = grandTotal();
+  const multi = list.filter(c => curTotal(c.code).t > 0).length > 1 || (list.length > 1);
+  const cur = curByCode(S.cur);
+  let big, lbl;
+  if (list.length > 1) { lbl = 'Total general en ' + base.code; big = money(total, base.code); }
+  else { lbl = 'Total contado'; big = cur ? money(curTotal(cur.code).t, cur.code) : '0'; }
+  const hidden = S.settings.hide && !revealed;
+  $('#totalLbl').textContent = lbl + (hidden ? ' · toque para ver' : '');
+  $('#totalBig').textContent = hidden ? '••••••' : big;
+  let pcs = 0; list.forEach(c => pcs += curTotal(c.code).pcs);
+  let sub = `<span>Piezas: <b>${fmt(pcs)}</b></span>`;
+  if (multi) list.forEach(c => { const t = curTotal(c.code).t; if (t) sub += `<span>${esc(c.code)}: <b>${hidden ? '••••' : money(t, c.code)}</b></span>`; });
+  if (missing.length) sub += `<span style="color:var(--pink)">Falta la tasa de ${missing.join(', ')}</span>`;
+  $('#totalSub').innerHTML = sub;
+  renderCuadre();
+}
+$('#totalBig').onclick = () => { if (S.settings.hide) { revealed = !revealed; renderTotal(); } };
+
+/* Cuadre */
+const cuadreFields = { fondo: '#fFondo', gastos: '#fGastos', transf: '#fTransf', esperado: '#fEsperado' };
+function cuadreCalc() {
+  const { total } = grandTotal();
+  const f = k => parseAmt(S.cuadre[k]) || 0;
+  const efectivo = total, fondo = f('fondo'), gastos = f('gastos'), transf = f('transf'), esperado = f('esperado');
+  const ventaEf = efectivo - fondo + gastos;
+  const venta = ventaEf + transf;
+  return { efectivo, fondo, gastos, transf, esperado, ventaEf, venta, dif: esperado ? venta - esperado : null };
+}
+function renderCuadre() {
+  $('#cuadreCard').style.display = S.settings.cuadre ? '' : 'none';
+  if (!S.settings.cuadre) return;
+  const r = cuadreCalc(), b = S.settings.base;
+  const hidden = S.settings.hide && !revealed;
+  const m = n => hidden ? '••••' : money(n, b);
+  let h = `<div class="sumline"><span>Efectivo contado</span><span>${m(r.efectivo)}</span></div>
+    <div class="sumline"><span>− Fondo inicial</span><span>${m(r.fondo)}</span></div>
+    <div class="sumline"><span>+ Gastos pagados</span><span>${m(r.gastos)}</span></div>
+    <div class="sumline"><span>= Venta en efectivo</span><span>${m(r.ventaEf)}</span></div>
+    <div class="sumline"><span>+ Transferencias / tarjeta</span><span>${m(r.transf)}</span></div>
+    <div class="sumline final"><span>Venta del día</span><span>${m(r.venta)}</span></div>`;
+  if (r.dif !== null) {
+    const ok = Math.abs(r.dif) < 0.005;
+    h += `<div class="sumline final" style="font-size:1rem"><span>${ok ? 'Cuadra exacto ✔' : r.dif > 0 ? 'Sobra' : 'Falta'}</span><span style="color:${ok ? 'inherit' : r.dif > 0 ? '#2e7d32' : '#c62828'}">${ok ? '' : m(Math.abs(r.dif))}</span></div>`;
+  }
+  $('#cuadreOut').innerHTML = h;
+}
+for (const [k, sel] of Object.entries(cuadreFields)) {
+  const el = $(sel);
+  el.oninput = () => { S.cuadre[k] = el.value; renderCuadre(); save(); };
+  el.onblur = () => { const n = parseAmt(el.value); if (el.value.trim() && !isNaN(n) && /[+\-*/x×]/.test(el.value)) { el.value = String(n); S.cuadre[k] = el.value; save(); } };
+}
+$('#fNota').oninput = e => { S.nota = e.target.value; save(); };
+
+/* Guardar / limpiar / compartir */
+function snapshot() {
+  const { total, base } = grandTotal();
+  const curs = activeCurs().map(c => {
+    const m = S.count[c.code] || {}, rows = [];
+    c.bills.forEach(v => { const q = +m['b' + v] || 0; if (q) rows.push({ k: 'b', v, q }); });
+    if (S.settings.coins) c.coins.forEach(v => { const q = +m['c' + v] || 0; if (q) rows.push({ k: 'c', v, q }); });
+    const ct = curTotal(c.code);
+    return { code: c.code, symbol: c.symbol, rate: c.rate, rows, total: ct.t, pcs: ct.pcs };
+  }).filter(c => c.total > 0);
+  return { id: Date.now(), date: new Date().toISOString(), base: base.code, total, curs,
+    cuadre: S.settings.cuadre ? cuadreCalc() : null, nota: S.nota.trim(), raw: structuredClone(S.count) };
+}
+function textOf(e) {
+  const lines = [`🌸 ${S.settings.biz.toUpperCase()} 🌸`, `Conteo: ${nowStr(new Date(e.date))}`];
+  if (e.nota) lines.push(`Nota: ${e.nota}`);
+  lines.push('');
+  e.curs.forEach(c => {
+    lines.push(`— ${c.code} —`);
+    c.rows.forEach(r => lines.push(`${c.symbol}${fmt(r.v)} × ${r.q} = ${c.symbol}${fmt(r.v * r.q)}${r.k === 'c' ? ' (mon.)' : ''}`));
+    lines.push(`Total ${c.code}: ${c.symbol}${fmt(c.total)} (${c.pcs} piezas)`, '');
+  });
+  if (e.curs.length > 1 || !e.curs.length) lines.push(`TOTAL GENERAL: ${money(e.total, e.base)} ${e.base}`);
+  else lines.push(`TOTAL: ${money(e.total, e.base)}`);
+  if (e.cuadre) {
+    const r = e.cuadre;
+    lines.push('', 'Cuadre de caja:', `Fondo: ${fmt(r.fondo)}`, `Gastos: ${fmt(r.gastos)}`, `Transferencias: ${fmt(r.transf)}`, `Venta del día: ${fmt(r.venta)}`);
+    if (r.dif !== null && r.dif !== undefined) lines.push(Math.abs(r.dif) < 0.005 ? 'Cuadra exacto ✔' : `${r.dif > 0 ? 'Sobra' : 'Falta'}: ${fmt(Math.abs(r.dif))}`);
+  }
+  if (S.settings.phone) lines.push('', `📞 ${S.settings.phone}`);
+  return lines.join('\n');
+}
+async function shareText(txt) {
+  if (navigator.share) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(txt); toast('Resumen copiado. Péguelo en WhatsApp.'); }
+  catch { prompt('Copie el resumen:', txt); }
+}
+$('#saveBtn').onclick = () => {
+  const e = snapshot();
+  if (!e.total && !e.curs.length) { toast('No hay nada contado todavía'); return; }
+  S.history.unshift(e); saveNow(); toast('Conteo guardado en el historial');
+};
+$('#shareBtn').onclick = () => shareText(textOf(snapshot()));
+$('#clearBtn').onclick = async () => {
+  if (S.settings.confirm && !(await ask('Limpiar conteo', 'Se pondrán en cero todos los billetes y el cuadre. El historial no se borra.'))) return;
+  S.count = {}; S.cuadre = { fondo: S.settings.fondoDef ? String(S.settings.fondoDef) : '', gastos: '', transf: '', esperado: '' }; S.nota = '';
+  fillCuadre(); renderCounter(); save(); toast('Conteo en cero');
+};
+function fillCuadre() { for (const [k, sel] of Object.entries(cuadreFields)) $(sel).value = S.cuadre[k] || ''; $('#fNota').value = S.nota || ''; }
+
+/* ---------------- Calculadora ---------------- */
+const calcState = { expr: '', last: null };
+const calcs = [];
+function mountCalc(holder) {
+  const node = $('#calcTpl').content.firstElementChild.cloneNode(true);
+  holder.appendChild(node); calcs.push(node);
+  node.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { calcKey(b.dataset.k); });
+  node.querySelector('[data-t="total"]').onclick = () => { const { total } = grandTotal(); calcInsert(String(Math.round(total * 100) / 100)); };
+  node.querySelector('[data-t="copy"]').onclick = async () => {
+    const v = calcState.last ?? previewVal();
+    try { await navigator.clipboard.writeText(String(v ?? 0)); toast('Resultado copiado'); } catch { toast(String(v)); }
+  };
+  node.querySelector('[data-t="clearTape"]').onclick = () => { S.tape = []; save(); renderCalc(); };
+}
+function previewVal() { try { return calcEval(calcState.expr); } catch { return null; } }
+function calcInsert(txt) {
+  if (calcState.last !== null && !/^[+\-*/%]/.test(txt)) calcState.expr = '';
+  calcState.last = null; calcState.expr += txt; renderCalc();
+}
+function calcKey(k) {
+  buzz();
+  const ops = '+-*/';
+  let e = calcState.expr;
+  if (k === 'C') { calcState.expr = ''; calcState.last = null; }
+  else if (k === 'back') { calcState.expr = calcState.last !== null ? '' : e.slice(0, -1); calcState.last = null; }
+  else if (k === '=') {
+    if (!e) return;
+    try {
+      const v = calcEval(e);
+      S.tape.unshift({ e, v }); S.tape = S.tape.slice(0, 50); save();
+      calcState.expr = String(v); calcState.last = v;
+    } catch { toast('Operación incompleta'); }
+  }
+  else if (ops.includes(k)) {
+    calcState.last = null;
+    if (!e && k !== '-') e = '0';
+    if (ops.includes(e.slice(-1))) e = e.slice(0, -1);
+    calcState.expr = e + k;
+  }
+  else if (k === '%') { if (e && /[0-9)]$/.test(e)) calcState.expr = e + '%'; calcState.last = null; }
+  else if (k === '.') {
+    if (calcState.last !== null) { e = ''; calcState.last = null; }
+    const lastNum = e.split(/[+\-*/]/).pop();
+    if (!lastNum.includes('.')) calcState.expr = e + (lastNum === '' ? '0.' : '.');
+  }
+  else calcInsert(k);
+  renderCalc();
+}
+function prettyExpr(e) { return e.replace(/\*/g, ' × ').replace(/\//g, ' ÷ ').replace(/\+/g, ' + ').replace(/(\d|%)-/g, '$1 − ').replace(/\d+(\.\d+)?/g, m => { const [i, f] = m.split('.'); return fmt(+i, 0) + (f !== undefined ? (S.settings.sep === '.' ? ',' : '.') + f : ''); }); }
+function renderCalc() {
+  const e = calcState.expr;
+  const pv = previewVal();
+  for (const n of calcs) {
+    const ex = n.querySelector('[data-c="expr"]'), rs = n.querySelector('[data-c="res"]');
+    if (calcState.last !== null) {
+      const t = S.tape[0]; ex.textContent = t ? prettyExpr(t.e) + ' =' : ''; rs.textContent = fmt(calcState.last, Number.isInteger(calcState.last) ? 0 : undefined); rs.classList.remove('prev');
+      if (!Number.isInteger(calcState.last)) rs.textContent = fmtFree(calcState.last);
+    } else {
+      ex.textContent = e ? prettyExpr(e) : '';
+      rs.textContent = e && pv !== null ? fmtFree(pv) : '0';
+      rs.classList.toggle('prev', !!e && /[+\-*/%]/.test(e.slice(1)));
+    }
+    n.querySelector('[data-c="tape"]').innerHTML = S.tape.map((t, i) => `<div data-i="${i}" title="Usar este resultado"><span>${esc(prettyExpr(t.e))}</span><span>= ${fmtFree(t.v)}</span></div>`).join('');
+    n.querySelectorAll('.tape div').forEach(d => d.onclick = () => { calcInsert(String(S.tape[+d.dataset.i].v)); });
+  }
+}
+function fmtFree(v) {
+  if (!isFinite(v)) return 'Error';
+  if (Number.isInteger(v)) return fmt(v, 0);
+  const s = String(+v.toFixed(8)); const [i, f] = s.split('.');
+  return fmt(+i, 0).replace(/^0$/, i.startsWith('-') ? '-0' : '0') + (f ? (S.settings.sep === '.' ? ',' : '.') + f : '');
+}
+// Teclado físico (laptop)
+document.addEventListener('keydown', ev => {
+  const tag = (ev.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const calcVisible = $('#view-calc').classList.contains('on') || matchMedia('(min-width:960px)').matches;
+  if (!calcVisible) return;
+  const map = { Enter: '=', '=': '=', Backspace: 'back', Escape: 'C', Delete: 'C', ',': '.', x: '*', X: '*' };
+  const k = map[ev.key] || ev.key;
+  if (/^[0-9]$/.test(k) || '+-*/%.'.includes(k) && k.length === 1 || ['=', 'back', 'C'].includes(k)) { ev.preventDefault(); calcKey(k); }
+});
+
+/* ---------------- Historial ---------------- */
+function renderHistory() {
+  const q = $('#histSearch').value.trim().toLowerCase();
+  const list = S.history.filter(e => !q || (nowStr(new Date(e.date)) + ' ' + (e.nota || '')).toLowerCase().includes(q));
+  // Estadísticas
+  const today = new Date().toDateString();
+  const sumToday = S.history.filter(e => new Date(e.date).toDateString() === today).reduce((a, e) => a + (e.cuadre ? e.cuadre.venta : e.total), 0);
+  const now = new Date(), month = S.history.filter(e => { const d = new Date(e.date); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  $('#histStats').innerHTML = S.history.length
+    ? `Conteos guardados: <b>${S.history.length}</b> · Ventas de hoy: <b>${money(sumToday, S.settings.base)}</b> · Ventas del mes: <b>${money(month.reduce((a, e) => a + (e.cuadre ? e.cuadre.venta : e.total), 0), S.settings.base)}</b> <span style="font-size:.75rem">(según el cuadre de cada conteo)</span>`
+    : '';
+  if (!list.length) {
+    $('#histList').innerHTML = `<div class="empty"><img src="icons/emblema.png" alt="">${S.history.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay conteos guardados.<br>Cuente el dinero y toque <b>Guardar</b>.'}</div>`;
+    return;
+  }
+  $('#histList').innerHTML = list.map(e => `
+    <div class="hist-item" data-id="${e.id}">
+      <div class="hist-head">
+        <div><div style="font-weight:700">${esc(e.nota || 'Conteo')}</div><div class="when">${nowStr(new Date(e.date))}</div></div>
+        <div class="amt">${money(e.total, e.base)}<div class="when">${e.cuadre ? 'Venta ' + money(e.cuadre.venta, e.base) : e.base}</div></div>
+      </div>
+      <div class="hist-body">
+        ${e.curs.map(c => `<table><tr><td colspan="2" style="font-weight:700;color:var(--pink-strong)">${esc(c.code)}</td></tr>
+          ${c.rows.map(r => `<tr><td>${esc(c.symbol)}${fmt(r.v)} × ${r.q}${r.k === 'c' ? ' (mon.)' : ''}</td><td>${esc(c.symbol)}${fmt(r.v * r.q)}</td></tr>`).join('')}
+          <tr><td><b>Total ${esc(c.code)}</b></td><td>${esc(c.symbol)}${fmt(c.total)}</td></tr></table>`).join('')}
+        ${e.cuadre ? `<table><tr><td>Fondo</td><td>${fmt(e.cuadre.fondo)}</td></tr><tr><td>Gastos</td><td>${fmt(e.cuadre.gastos)}</td></tr><tr><td>Transferencias</td><td>${fmt(e.cuadre.transf)}</td></tr><tr><td><b>Venta del día</b></td><td>${fmt(e.cuadre.venta)}</td></tr>${e.cuadre.dif !== null && e.cuadre.dif !== undefined ? `<tr><td>${Math.abs(e.cuadre.dif) < .005 ? 'Cuadra exacto' : e.cuadre.dif > 0 ? 'Sobra' : 'Falta'}</td><td>${fmt(Math.abs(e.cuadre.dif))}</td></tr>` : ''}</table>` : ''}
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn pink small" data-a="share">Compartir</button>
+          <button class="btn plain small" data-a="load">Cargar en el contador</button>
+          <button class="btn plain small" data-a="del" style="margin-left:auto">Borrar</button>
+        </div>
+      </div>
+    </div>`).join('');
+  $$('#histList .hist-item').forEach(it => {
+    const e = S.history.find(x => x.id == it.dataset.id);
+    it.querySelector('.hist-head').onclick = () => it.classList.toggle('open');
+    it.querySelector('[data-a="share"]').onclick = () => shareText(textOf(e));
+    it.querySelector('[data-a="load"]').onclick = async () => {
+      if (!(await ask('Cargar conteo', 'Se reemplazará lo que hay ahora en el contador.'))) return;
+      S.count = structuredClone(e.raw || {}); S.nota = e.nota || '';
+      if (e.cuadre) S.cuadre = { fondo: e.cuadre.fondo ? String(e.cuadre.fondo) : '', gastos: e.cuadre.gastos ? String(e.cuadre.gastos) : '', transf: e.cuadre.transf ? String(e.cuadre.transf) : '', esperado: e.cuadre.esperado ? String(e.cuadre.esperado) : '' };
+      fillCuadre(); renderCounter(); save(); show('count'); toast('Conteo cargado');
+    };
+    it.querySelector('[data-a="del"]').onclick = async () => {
+      if (!(await ask('Borrar conteo', 'Este conteo se borrará del historial.'))) return;
+      S.history = S.history.filter(x => x.id !== e.id); save(); renderHistory();
+    };
+  });
+}
+$('#histSearch').oninput = renderHistory;
+$('#exportCsv').onclick = () => {
+  if (!S.history.length) { toast('No hay conteos para exportar'); return; }
+  const rows = [['Fecha', 'Nota', 'Moneda', 'Denominación', 'Cantidad', 'Importe', 'Total general', 'Fondo', 'Gastos', 'Transferencias', 'Venta del día', 'Diferencia']];
+  S.history.forEach(e => {
+    const cu = e.cuadre || {};
+    const base = [nowStr(new Date(e.date)), e.nota || ''];
+    const tail = [e.total, cu.fondo ?? '', cu.gastos ?? '', cu.transf ?? '', cu.venta ?? '', cu.dif ?? ''];
+    if (!e.curs.length) rows.push([...base, '', '', '', '', ...tail]);
+    e.curs.forEach(c => c.rows.forEach(r => rows.push([...base, c.code, (r.k === 'c' ? 'Moneda ' : 'Billete ') + r.v, r.q, r.v * r.q, ...tail])));
+  });
+  const csv = '﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  download(csv, `orchid_conteos_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+};
+function download(text, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- Ajustes ---------------- */
+function seg(id, key, conv = x => x) {
+  const el = $(id);
+  el.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', String(S.settings[key]) === b.dataset.v);
+    b.onclick = () => { S.settings[key] = conv(b.dataset.v); applyTheme(); renderAll(); save(); };
+  });
+}
+function sw(id, key, after) {
+  const el = $(id); el.checked = !!S.settings[key];
+  el.onchange = () => { S.settings[key] = el.checked; if (after) after(); renderAll(); save(); };
+}
+function renderSettings() {
+  seg('#segTheme', 'theme'); seg('#segFont', 'font', Number); seg('#segSep', 'sep');
+  sw('#sCoins', 'coins'); sw('#sCuadre', 'cuadre'); sw('#sVibrate', 'vibrate'); sw('#sConfirm', 'confirm'); sw('#sHide', 'hide', () => revealed = false);
+  const sb = $('#sBase');
+  sb.innerHTML = S.settings.currencies.map(c => `<option ${c.code === S.settings.base ? 'selected' : ''}>${esc(c.code)}</option>`).join('');
+  sb.onchange = () => { S.settings.base = sb.value; renderAll(); save(); };
+  const fd = $('#sFondoDef'); fd.value = S.settings.fondoDef || '';
+  fd.oninput = () => { S.settings.fondoDef = parseAmt(fd.value) || 0; save(); };
+  for (const [id, k] of [['#sBiz', 'biz'], ['#sAddr', 'addr'], ['#sPhone', 'phone']]) {
+    const el = $(id); el.value = S.settings[k] || ''; el.oninput = () => { S.settings[k] = el.value; save(); };
+  }
+  $('#pinState').textContent = S.settings.pin ? 'Activado: se pide al abrir la app' : 'Sin PIN';
+  $('#pinBtn').textContent = S.settings.pin ? 'Quitar PIN' : 'Poner PIN';
+  renderCurEditor();
+}
+function renderCurEditor() {
+  const base = S.settings.base;
+  $('#curEditor').innerHTML = S.settings.currencies.map((c, i) => `
+    <div class="cur-edit" data-i="${i}">
+      <div class="row" style="justify-content:space-between">
+        <div class="row"><label class="switch"><input type="checkbox" data-f="on" ${c.on ? 'checked' : ''}><span></span></label>
+          <b style="font-size:1.05rem">${esc(c.code)}</b></div>
+        ${i > 0 ? '<button class="btn plain small" data-f="del">Quitar</button>' : ''}
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>Símbolo</label><input data-f="symbol" value="${esc(c.symbol)}"></div>
+        <div class="field"><label>1 ${esc(c.code)} = ? ${esc(base === c.code ? 'CUP' : base)}</label><input data-f="rate" inputmode="decimal" value="${c.code === base ? 1 : (c.rate || '')}" ${c.code === base ? 'disabled' : ''} placeholder="Tasa del día"></div>
+      </div>
+      <div class="field"><label>Billetes (separados por coma)</label><input data-f="bills" value="${c.bills.join(', ')}"></div>
+      <div class="field" style="margin:0"><label>Monedas (separadas por coma)</label><input data-f="coins" value="${c.coins.join(', ')}"></div>
+    </div>`).join('');
+  $$('#curEditor .cur-edit').forEach(box => {
+    const c = S.settings.currencies[+box.dataset.i];
+    const nums = v => [...new Set(v.split(/[,;\s]+/).map(x => parseFloat(x.replace(',', '.'))).filter(x => x > 0))].sort((a, b) => b - a);
+    box.querySelector('[data-f="on"]').onchange = e => {
+      if (!e.target.checked && activeCurs().length === 1) { e.target.checked = true; toast('Debe quedar al menos una moneda'); return; }
+      c.on = e.target.checked; save(); renderCounter();
+    };
+    box.querySelector('[data-f="symbol"]').onchange = e => { c.symbol = e.target.value.trim(); save(); renderCounter(); };
+    box.querySelector('[data-f="rate"]').onchange = e => {
+      // La tasa se guarda respecto a la moneda base; internamente todas van respecto a CUP (rate de CUP = 1)
+      const v = parseAmt(e.target.value) || 0, b = curByCode(base);
+      c.rate = v * (b.rate || 1); save(); renderCounter();
+    };
+    box.querySelector('[data-f="bills"]').onchange = e => { c.bills = nums(e.target.value); e.target.value = c.bills.join(', '); save(); renderCounter(); };
+    box.querySelector('[data-f="coins"]').onchange = e => { c.coins = nums(e.target.value); e.target.value = c.coins.join(', '); save(); renderCounter(); };
+    box.querySelector('[data-f="del"]')?.addEventListener('click', async () => {
+      if (!(await ask('Quitar moneda', `Se quitará ${c.code} y su conteo actual.`))) return;
+      S.settings.currencies.splice(+box.dataset.i, 1); delete S.count[c.code];
+      if (S.settings.base === c.code) S.settings.base = S.settings.currencies[0].code;
+      save(); renderAll();
+    });
+  });
+  // Mostrar tasas relativas a la base
+  $$('#curEditor .cur-edit').forEach(box => {
+    const c = S.settings.currencies[+box.dataset.i], b = curByCode(base), inp = box.querySelector('[data-f="rate"]');
+    if (c.code !== base) inp.value = c.rate && b.rate ? +(c.rate / b.rate).toFixed(6) : '';
+  });
+}
+$('#addCur').onclick = async () => {
+  const body = `<div class="field"><label>Código (ej.: MXN, CAD)</label><input id="nCode" maxlength="5"></div>
+    <div class="field"><label>Símbolo</label><input id="nSym" maxlength="4"></div>
+    <div class="field" style="margin:0"><label>Billetes</label><input id="nBills" placeholder="100, 50, 20, 10, 5"></div>`;
+  if (!(await ask('Nueva moneda', body, true))) return;
+  const code = $('#nCode').value.trim().toUpperCase();
+  if (!code || curByCode(code)) { toast('Código vacío o repetido'); return; }
+  const bills = [...new Set($('#nBills').value.split(/[,;\s]+/).map(Number).filter(x => x > 0))].sort((a, b) => b - a);
+  S.settings.currencies.push({ code, symbol: $('#nSym').value.trim() || code + ' ', rate: 0, on: true, bills: bills.length ? bills : [100, 50, 20, 10, 5, 1], coins: [] });
+  save(); renderAll(); toast(code + ' añadida. Ponga su tasa de cambio.');
+};
+$('#pinBtn').onclick = async () => {
+  if (S.settings.pin) {
+    if (!(await ask('Quitar PIN', 'La app se abrirá sin pedir PIN.'))) return;
+    S.settings.pin = ''; save(); renderSettings(); return;
+  }
+  const ok = await ask('Poner PIN', `<div class="field"><label>Nuevo PIN (4 a 8 números)</label><input id="p1" type="password" inputmode="numeric" maxlength="8"></div>
+    <div class="field" style="margin:0"><label>Repetir PIN</label><input id="p2" type="password" inputmode="numeric" maxlength="8"></div>`, true);
+  if (!ok) return;
+  const a = $('#p1').value, b = $('#p2').value;
+  if (!/^\d{4,8}$/.test(a)) { toast('El PIN debe tener de 4 a 8 números'); return; }
+  if (a !== b) { toast('Los PIN no coinciden'); return; }
+  S.settings.pin = await hash(a); saveNow(); renderSettings(); toast('PIN activado');
+};
+async function hash(t) {
+  if (crypto.subtle) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('orchid:' + t)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  return 'p:' + t;
+}
+$('#backupBtn').onclick = () => { saveNow(); download(JSON.stringify(S, null, 1), `orchid_copia_${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); toast('Copia descargada'); };
+$('#restoreBtn').onclick = () => $('#restoreFile').click();
+$('#restoreFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.settings || !Array.isArray(d.history)) throw 0;
+    if (!(await ask('Restaurar copia', `Se reemplazarán los datos actuales por la copia (${d.history.length} conteos).`))) return;
+    localStorage.setItem(KEY, JSON.stringify(d)); load(); fillCuadre(); applyTheme(); renderAll(); toast('Copia restaurada');
+  } catch { toast('Ese archivo no es una copia válida'); }
+  e.target.value = '';
+};
+$('#wipeBtn').onclick = async () => {
+  if (!(await ask('Borrar todo', 'Se borrarán el historial, el conteo y los ajustes de este dispositivo. No se puede deshacer.'))) return;
+  localStorage.removeItem(KEY); load(); fillCuadre(); applyTheme(); renderAll(); toast('Todo borrado');
+};
+
+/* ---------------- Diálogo ---------------- */
+function ask(title, body, html = false) {
+  return new Promise(res => {
+    $('#mTitle').textContent = title;
+    const b = $('#mBody'); if (html) b.innerHTML = body; else b.textContent = body;
+    $('#modal').classList.add('show');
+    const first = b.querySelector('input'); if (first) setTimeout(() => first.focus(), 50);
+    const done = v => { $('#modal').classList.remove('show'); $('#mOk').onclick = $('#mCancel').onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
+    const kd = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); done(false); } if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); done(true); } };
+    document.addEventListener('keydown', kd, true);
+    $('#mOk').onclick = () => done(true); $('#mCancel').onclick = () => done(false);
+  });
+}
+
+/* ---------------- Bloqueo con PIN ---------------- */
+function lockIfNeeded() {
+  if (!S.settings.pin) return;
+  const l = $('#lock'), inp = $('#lockInput'); l.classList.add('show'); inp.value = ''; setTimeout(() => inp.focus(), 100);
+  inp.oninput = async () => {
+    if (inp.value.length < 4) return;
+    if (await hash(inp.value) === S.settings.pin) { l.classList.remove('show'); inp.value = ''; }
+    else if (inp.value.length >= 8) { $('#lockMsg').textContent = 'PIN incorrecto'; inp.value = ''; }
+  };
+  inp.onkeydown = async ev => {
+    if (ev.key !== 'Enter') return;
+    if (await hash(inp.value) === S.settings.pin) l.classList.remove('show');
+    else $('#lockMsg').textContent = 'PIN incorrecto';
+    inp.value = '';
+  };
+}
+
+/* ---------------- Instalar (PWA) ---------------- */
+let installEvt;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').style.display = ''; });
+$('#installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#installBtn').style.display = 'none'; };
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Pide al navegador que no borre los datos de la app aunque falte espacio
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------------- Inicio ---------------- */
+function renderAll() { renderSettings(); renderCounter(); renderCalc(); if ($('#view-hist').classList.contains('on')) renderHistory(); }
+load();
+applyTheme();
+mountCalc($('#view-calc'));
+mountCalc($('#calcSideHolder'));
+fillCuadre();
+renderAll();
+lockIfNeeded();
+})();
+</script>
+</body>
+</html>
